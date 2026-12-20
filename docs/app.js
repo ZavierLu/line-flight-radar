@@ -277,9 +277,8 @@ async function saveLocalEnv() {
       body: JSON.stringify({
         LINE_CHANNEL_ACCESS_TOKEN: $("env-line-token").value,
         LINE_TARGET_ID: $("env-line-target").value,
-        AMADEUS_CLIENT_ID: $("env-amadeus-id").value,
-        AMADEUS_CLIENT_SECRET: $("env-amadeus-secret").value,
         SERPAPI_API_KEY: $("env-serpapi-key").value,
+        TRAVELPAYOUTS_API_TOKEN: $("env-travelpayouts-token").value,
       }),
     });
     const res = await resp.json();

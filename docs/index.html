@@ -49,18 +49,14 @@
           <input id="env-line-target" type="text" placeholder="例如：Uxxxxxxxxxxxxxxxx" />
         </label>
       </div>
-      <div class="form-grid-3 mt-sm">
+      <div class="form-grid-2 mt-sm">
         <label>
-          <span>Amadeus Client ID（選填備援）</span>
-          <input id="env-amadeus-id" type="text" placeholder="可留空" />
+          <span>SerpApi Key（固定日即時 Google Flights，免費 250 次/月）</span>
+          <input id="env-serpapi-key" type="password" placeholder="貼上 SerpApi API Key（可留空）" />
         </label>
         <label>
-          <span>Amadeus Client Secret（選填備援）</span>
-          <input id="env-amadeus-secret" type="password" placeholder="可留空" />
-        </label>
-        <label>
-          <span>SerpApi Key（選填備援）</span>
-          <input id="env-serpapi-key" type="password" placeholder="可留空" />
+          <span>Travelpayouts Token（彈性整月免費掃描，近乎無上限）</span>
+          <input id="env-travelpayouts-token" type="password" placeholder="貼上 Travelpayouts API Token（可留空）" />
         </label>
       </div>
       <div class="panel-actions">
@@ -188,8 +184,8 @@
       </div>
       <div class="form-grid-2 mt-sm">
         <label>
-          <span>資料來源備援順序（逗號分隔：fast_flights, amadeus, serpapi）</span>
-          <input id="set-providers" type="text" value="fast_flights, amadeus, serpapi" />
+          <span>資料來源備援順序（逗號分隔：fast_flights, serpapi, travelpayouts）</span>
+          <input id="set-providers" type="text" value="fast_flights, serpapi, travelpayouts" />
         </label>
         <label class="checkbox-row">
           <input id="set-only-below" type="checkbox" checked />
@@ -314,10 +310,10 @@
           <label>
             <span>指定資料來源</span>
             <select id="f-provider">
-              <option value="auto">自動依順序備援（推薦）</option>
-              <option value="fast_flights">fast_flights（免 API Key）</option>
-              <option value="amadeus">Amadeus 官方 API</option>
-              <option value="serpapi">SerpApi（Google Flights）</option>
+              <option value="auto">智慧自動分流（固定日 SerpApi／整月 Travelpayouts）</option>
+              <option value="fast_flights">fast_flights（免 API Key，本機推薦）</option>
+              <option value="serpapi">SerpApi（Google Flights 即時）</option>
+              <option value="travelpayouts">Travelpayouts（免費整月日曆）</option>
             </select>
           </label>
         </div>

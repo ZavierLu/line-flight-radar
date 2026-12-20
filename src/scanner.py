@@ -57,6 +57,19 @@ def build_date_pairs(
     return pairs
 
 
+def _sample_evenly(
+    pairs: list[tuple[str, str | None]], max_count: int
+) -> list[tuple[str, str | None]]:
+    """從整月日期清單中均勻挑選最多 max_count 組（月初、月中、月底），節省付費/限量 API 額度。"""
+    if len(pairs) <= max_count:
+        return pairs
+    if max_count <= 1:
+        return [pairs[len(pairs) // 2]]
+    step = (len(pairs) - 1) / (max_count - 1)
+    indices = sorted({round(i * step) for i in range(max_count)})
+    return [pairs[i] for i in indices]
+
+
 def scan_route(
     route: RouteConfig,
     settings: GlobalSettings,
@@ -75,14 +88,49 @@ def scan_route(
             warnings=[f"航線 '{route.name}' 的日期皆已過期，已自動略過。"],
         )
 
+    # 彈性整月模式：優先使用 Travelpayouts 1 次查完整月（不消耗 SerpApi 250 次免費額度）
+    if route.mode == "flexible_month":
+        direct_res = router.search_flexible_month_direct(route, settings)
+        if direct_res is not None:
+            query_res, provider_name = direct_res
+            current_date = today or datetime.now(TAIPEI_TZ).date()
+            valid_future = [
+                o
+                for o in query_res.offers
+                if date.fromisoformat(o.outbound_date) > current_date
+            ]
+            filtered_month = filter_offers(valid_future, route)
+            if filtered_month:
+                # 每個出發日保留最便宜的那 1 筆，再取整月最便宜排序
+                best_per_day: dict[str, FlightOffer] = {}
+                for offer in filtered_month:
+                    key = f"{offer.outbound_date}|{offer.return_date or ''}"
+                    if key not in best_per_day or offer.price < best_per_day[key].price:
+                        best_per_day[key] = offer
+                ranked = sorted(
+                    best_per_day.values(),
+                    key=lambda item: (item.price, item.stops, item.outbound_date),
+                )
+                return RouteScanResult(
+                    route=route,
+                    offers=ranked,
+                    provider_used=provider_name,
+                    scanned_date_pairs=len(best_per_day),
+                    price_insights=query_res.price_insights,
+                    warnings=[],
+                )
+
     collected: list[FlightOffer] = []
     warnings: list[str] = []
     providers_used: list[str] = []
     best_insights: PriceInsights | None = None
 
-    for idx, (out_date, ret_date) in enumerate(date_pairs):
+    serpapi_quota_capped = False
+    active_pairs = list(date_pairs)
+    idx = 0
+    while idx < len(active_pairs):
+        out_date, ret_date = active_pairs[idx]
         if idx > 0 and settings.request_delay_seconds > 0:
-            # 模擬模式不需要等待延遲
             candidates = router.resolve_order(route)
             if candidates != ["mock"]:
                 time.sleep(settings.request_delay_seconds)
@@ -94,9 +142,25 @@ def scan_route(
             if provider_name not in providers_used:
                 providers_used.append(provider_name)
 
+            # 保護 SerpApi 免費額度（250次/月）：彈性整月模式若降級成 SerpApi，
+            # 自動縮減為全月均勻抽樣 3 組代表日期（月初、月中、月底），避免單次狂燒 15 次額度！
+            if (
+                route.mode == "flexible_month"
+                and provider_name == "serpapi"
+                and not serpapi_quota_capped
+                and len(active_pairs) > 3
+            ):
+                serpapi_quota_capped = True
+                remaining_sampled = _sample_evenly(active_pairs[idx + 1 :], 2)
+                active_pairs = active_pairs[: idx + 1] + remaining_sampled
+                logger.info(
+                    "[%s] 彈性月份啟用 SerpApi 免費額度保護：本月改均勻抽樣 %d 組代表日期。",
+                    route.id,
+                    len(active_pairs),
+                )
+
             filtered_day = filter_offers(query_res.offers, route)
             if route.mode == "flexible_month":
-                # 彈性月份模式：每個出發日期保留最便宜的那 1 筆，方便選出最便宜的多組日期！
                 if filtered_day:
                     collected.append(filtered_day[0])
             else:
@@ -110,13 +174,15 @@ def scan_route(
             warnings.append(warn_msg)
             logger.warning("[%s] %s", route.id, warn_msg)
 
+        idx += 1
+
     collected.sort(key=lambda item: (item.price, item.stops, item.outbound_date))
 
     return RouteScanResult(
         route=route,
         offers=collected,
         provider_used="+".join(providers_used) if providers_used else "failed",
-        scanned_date_pairs=len(date_pairs),
+        scanned_date_pairs=len(active_pairs),
         price_insights=best_insights,
         warnings=warnings,
     )

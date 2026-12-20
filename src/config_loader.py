@@ -21,7 +21,7 @@ from src.models import (
 )
 
 VALID_MODES = {"fixed", "flexible_month"}
-VALID_PROVIDERS = {"auto", "fast_flights", "amadeus", "serpapi", "mock"}
+VALID_PROVIDERS = {"auto", "fast_flights", "serpapi", "travelpayouts", "amadeus", "mock"}
 
 
 def _validate_iso_date(value: str, field_name: str, route_id: str) -> str:
@@ -145,11 +145,11 @@ def load_config(config_path: str | Path) -> AppConfig:
 
     raw_settings = data.get("settings") or {}
     provider_order = _clean_str_tuple(
-        raw_settings.get("provider_order") or ["fast_flights", "amadeus", "serpapi"]
+        raw_settings.get("provider_order") or ["fast_flights", "serpapi", "travelpayouts"]
     )
     valid_order = tuple(p.lower() for p in provider_order if p.lower() in VALID_PROVIDERS)
     if not valid_order:
-        valid_order = ("fast_flights", "amadeus", "serpapi")
+        valid_order = ("fast_flights", "serpapi", "travelpayouts")
 
     settings = GlobalSettings(
         currency=str(raw_settings.get("currency", "TWD")).strip().upper(),
@@ -209,8 +209,9 @@ def load_secrets(*, require_line: bool = True) -> Secrets:
     return Secrets(
         line_channel_access_token=line_token,
         line_target_ids=target_ids,
+        serpapi_api_key=os.getenv("SERPAPI_API_KEY", "").strip(),
+        travelpayouts_api_token=os.getenv("TRAVELPAYOUTS_API_TOKEN", "").strip(),
         amadeus_client_id=os.getenv("AMADEUS_CLIENT_ID", "").strip(),
         amadeus_client_secret=os.getenv("AMADEUS_CLIENT_SECRET", "").strip(),
         amadeus_env=amadeus_env,
-        serpapi_api_key=os.getenv("SERPAPI_API_KEY", "").strip(),
     )

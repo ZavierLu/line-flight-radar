@@ -51,7 +51,7 @@ class GlobalSettings:
     currency: str = "TWD"
     language: str = "zh-tw"
     country: str = "tw"
-    provider_order: tuple[str, ...] = ("fast_flights", "amadeus", "serpapi")
+    provider_order: tuple[str, ...] = ("fast_flights", "serpapi", "travelpayouts")
     cooldown_hours: float = 24.0
     min_price_drop: int = 300
     notify_only_below_target: bool = True
@@ -106,10 +106,11 @@ class AppConfig:
 class Secrets:
     line_channel_access_token: str = ""
     line_target_ids: tuple[str, ...] = ()
+    serpapi_api_key: str = ""
+    travelpayouts_api_token: str = ""
     amadeus_client_id: str = ""
     amadeus_client_secret: str = ""
     amadeus_env: str = "test"
-    serpapi_api_key: str = ""
 
 
 @dataclass(frozen=True)

@@ -304,18 +304,15 @@ def main() -> int:
                 deployer.set_actions_secret(
                     owner, repo_name, "LINE_TARGET_ID", ",".join(secrets.line_target_ids)
                 )
-            if secrets.amadeus_client_id:
-                deployer.set_actions_secret(
-                    owner, repo_name, "AMADEUS_CLIENT_ID", secrets.amadeus_client_id
-                )
-            if secrets.amadeus_client_secret:
-                deployer.set_actions_secret(
-                    owner, repo_name, "AMADEUS_CLIENT_SECRET", secrets.amadeus_client_secret
-                )
-            if secrets.serpapi_api_key:
-                deployer.set_actions_secret(
-                    owner, repo_name, "SERPAPI_API_KEY", secrets.serpapi_api_key
-                )
+        # 若本機 .env 有設定機票 API 金鑰，更新程式時也一併加密同步至 GitHub Secrets
+        if secrets.serpapi_api_key:
+            deployer.set_actions_secret(
+                owner, repo_name, "SERPAPI_API_KEY", secrets.serpapi_api_key
+            )
+        if secrets.travelpayouts_api_token:
+            deployer.set_actions_secret(
+                owner, repo_name, "TRAVELPAYOUTS_API_TOKEN", secrets.travelpayouts_api_token
+            )
 
         pages_url = (
             f"https://{owner}.github.io/{repo_name}/"

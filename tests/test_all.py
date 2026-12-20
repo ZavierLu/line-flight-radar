@@ -24,6 +24,7 @@ from src.providers.base import BaseFlightProvider, ProviderQueryResult, parse_pr
 from src.providers.mock_provider import MockProvider
 from src.providers.router import ProviderRouter
 from src.providers.serpapi_provider import SerpApiProvider
+from src.providers.travelpayouts_provider import TravelpayoutsProvider
 from src.scanner import build_date_pairs, scan_route
 
 
@@ -35,6 +36,16 @@ class FailingProvider(BaseFlightProvider):
 
     def search_date_pair(self, route, outbound_date, return_date, settings):
         raise RuntimeError("模擬來源暫時限流")
+
+
+class EmptyProvider(BaseFlightProvider):
+    name = "fast_flights"
+
+    def is_available(self) -> bool:
+        return True
+
+    def search_date_pair(self, route, outbound_date, return_date, settings):
+        return ProviderQueryResult(offers=[], price_insights=None)
 
 
 def _route(
@@ -194,6 +205,72 @@ class TestScannerAndProviders(unittest.TestCase):
         s_res = serp.parse_response(serp_payload, r, "2027-04-02", "2027-04-07", s)
         self.assertEqual(s_res.offers[0].price, 9500)
         self.assertEqual(s_res.price_insights.level_zh, "偏低（划算）")
+
+    def test_travelpayouts_parser_and_smart_routing(self) -> None:
+        s = GlobalSettings()
+        tp = TravelpayoutsProvider("dummy-token")
+        r_flex = _route(
+            route_id="tpe-kul",
+            mode="flexible_month",
+            month="2027-07",
+            trip_days=7,
+            target_price=17000,
+            exclude_lcc=True,
+        )
+        tp_payload = {
+            "success": True,
+            "data": [
+                {
+                    "airline": "MH",
+                    "flight_number": "367",
+                    "price": 12800,
+                    "departure_at": "2027-07-05T15:10:00+08:00",
+                    "return_at": "2027-07-12T09:15:00+08:00",
+                    "transfers": 0,
+                    "duration_to": 285,
+                },
+                {
+                    "airline": "AK",
+                    "flight_number": "1511",
+                    "price": 7500,
+                    "departure_at": "2027-07-06T10:00:00+08:00",
+                    "return_at": "2027-07-13T15:00:00+08:00",
+                    "transfers": 0,
+                    "duration_to": 280,
+                },
+                {
+                    "airline": "MH",
+                    "flight_number": "367",
+                    "price": 9999,
+                    "departure_at": "2027-07-01T15:10:00+08:00",
+                    "return_at": "2027-07-20T09:15:00+08:00",  # 19 天，超出 7±1 範圍應略過
+                    "transfers": 0,
+                    "duration_to": 285,
+                },
+            ],
+        }
+        parsed = tp.parse_response(tp_payload, r_flex, s, expected_trip_days=7)
+        self.assertEqual(len(parsed.offers), 2)
+        filtered = filter_offers(parsed.offers, r_flex)
+        self.assertEqual(len(filtered), 1)
+        self.assertEqual(filtered[0].airline, "馬來西亞航空")
+        self.assertEqual(filtered[0].price, 12800)
+
+        # 驗證智慧分流：彈性月份優先 travelpayouts，serpapi 排最後備援（並搭配 3 組抽樣額度保護）
+        router = ProviderRouter(
+            {
+                "fast_flights": EmptyProvider(),
+                "serpapi": SerpApiProvider("serp-key"),
+                "travelpayouts": TravelpayoutsProvider("tp-token"),
+            },
+            ("fast_flights", "serpapi", "travelpayouts"),
+        )
+        flex_order = router.resolve_order(r_flex)
+        self.assertEqual(flex_order, ["travelpayouts", "fast_flights", "serpapi"])
+
+        r_fixed = _route(mode="fixed")
+        fixed_order = router.resolve_order(r_fixed)
+        self.assertEqual(fixed_order, ["fast_flights", "serpapi", "travelpayouts"])
 
 
 class TestHistoryAndLineFlex(unittest.TestCase):

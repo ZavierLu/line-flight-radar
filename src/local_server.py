@@ -131,9 +131,8 @@ class LocalRadarHandler(SimpleHTTPRequestHandler):
                 for key in (
                     "LINE_CHANNEL_ACCESS_TOKEN",
                     "LINE_TARGET_ID",
-                    "AMADEUS_CLIENT_ID",
-                    "AMADEUS_CLIENT_SECRET",
                     "SERPAPI_API_KEY",
+                    "TRAVELPAYOUTS_API_TOKEN",
                 ):
                     if key in body and body[key] is not None:
                         val = str(body[key]).strip()

@@ -2,8 +2,9 @@ name: 便宜機票定時監測與 LINE 推播
 
 on:
   schedule:
-    # 每 6 小時自動執行一次（台灣時間 02:15、08:15、14:15、20:15）
-    - cron: "15 */6 * * *"
+    # 每日早晚各自動執行一次（台灣時間 08:15、20:15；UTC 00:15、12:15）
+    # 搭配 SerpApi 免費額度保護（每月 250 次免費額度內安心運作）
+    - cron: "15 0,12 * * *"
 
   # 支援網頁後台、LINE /scan 指令或手動於 Actions 頁面觸發
   workflow_dispatch:
@@ -55,10 +56,11 @@ jobs:
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
           AMADEUS_CLIENT_ID: ${{ secrets.AMADEUS_CLIENT_ID }}
           AMADEUS_CLIENT_SECRET: ${{ secrets.AMADEUS_CLIENT_SECRET }}
           AMADEUS_ENV: ${{ secrets.AMADEUS_ENV || 'test' }}
-          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
         run: |
           if [ "${{ inputs.test_line }}" = "true" ]; then
             python -m src.main --test-line
