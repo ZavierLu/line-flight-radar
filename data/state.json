@@ -1,0 +1,44 @@
+{
+  "routes": {
+    "tpe-nrt-apr-flex|TPE-NRT|flex:2027-04:5d": {
+      "lowest_price": 8891,
+      "lowest_price_at": "2026-12-20T07:41:16.493528+00:00",
+      "lowest_outbound_date": "2027-04-19",
+      "lowest_return_date": "2027-04-24",
+      "lowest_airline": "台灣虎航",
+      "route_id": "tpe-nrt-apr-flex",
+      "route_name": "台北桃園 → 東京成田（4月彈性玩5天）",
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "last_checked_price": 8891,
+      "last_checked_airline": "台灣虎航",
+      "last_provider": "fast_flights"
+    },
+    "tpe-kix-may-fixed|TPE-KIX|2027-05-14|2027-05-19": {
+      "lowest_price": 13033,
+      "lowest_price_at": "2026-12-20T07:41:16.493528+00:00",
+      "lowest_outbound_date": "2027-05-14",
+      "lowest_return_date": "2027-05-19",
+      "lowest_airline": "長榮航空",
+      "route_id": "tpe-kix-may-fixed",
+      "route_name": "台北桃園 → 大阪關西（傳統航空直飛）",
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "last_checked_price": 13033,
+      "last_checked_airline": "長榮航空",
+      "last_provider": "fast_flights"
+    },
+    "TPE-KIX|TPE-KIX|2027-04-30|2027-05-04": {
+      "lowest_price": 41898,
+      "lowest_price_at": "2026-12-20T07:43:30.005057+00:00",
+      "lowest_outbound_date": "2027-04-30",
+      "lowest_return_date": "2027-05-04",
+      "lowest_airline": "中華航空",
+      "route_id": "TPE-KIX",
+      "route_name": "台北-大阪",
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "last_checked_price": 41898,
+      "last_checked_airline": "中華航空",
+      "last_provider": "fast_flights"
+    }
+  },
+  "updated_at": "2026-12-20T07:43:30.005057+00:00"
+}

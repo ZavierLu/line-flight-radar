@@ -1,0 +1,16 @@
+# 本機敏感金鑰（切勿提交至 GitHub）
+.env
+
+# Python 暫存與虛擬環境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# 系統與編輯器檔案
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

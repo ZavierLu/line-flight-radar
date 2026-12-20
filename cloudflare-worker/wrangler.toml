@@ -1,0 +1,15 @@
+name = "line-flight-radar-bot"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_OWNER = "your-github-username"
+GITHUB_REPO = "line-flight-radar"
+GITHUB_BRANCH = "main"
+# 選填：僅允許特定 LINE User ID 操作指令（逗號分隔），留空代表不限制
+ALLOWED_LINE_USER_IDS = ""
+
+# 以下三個敏感值請使用 `wrangler secret put` 或 Cloudflare 網頁介面設定為 Secret：
+# - LINE_CHANNEL_SECRET
+# - LINE_CHANNEL_ACCESS_TOKEN
+# - GITHUB_TOKEN

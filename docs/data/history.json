@@ -1,0 +1,108 @@
+{
+  "routes": {
+    "tpe-nrt-apr-flex": {
+      "id": "tpe-nrt-apr-flex",
+      "name": "台北桃園 → 東京成田（4月彈性玩5天）",
+      "departure_id": "TPE",
+      "arrival_id": "NRT",
+      "mode": "flexible_month",
+      "target_price": 11500,
+      "currency": "TWD",
+      "latest_price": 8891,
+      "lowest_price": 8891,
+      "highest_price": 8891,
+      "average_price": 8891,
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "points": [
+        {
+          "ts": "2026-12-20T07:41:16.493528+00:00",
+          "price": 8891,
+          "airline": "台灣虎航",
+          "outbound_date": "2027-04-19",
+          "return_date": "2027-04-24",
+          "stops": 0,
+          "provider": "fast_flights",
+          "is_lcc": true,
+          "booking_url": "https://www.google.com/travel/flights?q=Flights+from+TPE+to+NRT+on+2027-04-19+through+2027-04-24&curr=TWD&hl=zh-TW"
+        },
+        {
+          "ts": "2026-12-20T07:43:30.005057+00:00",
+          "price": 8891,
+          "airline": "台灣虎航",
+          "outbound_date": "2027-04-29",
+          "return_date": "2027-05-04",
+          "stops": 0,
+          "provider": "fast_flights",
+          "is_lcc": true,
+          "booking_url": "https://www.google.com/travel/flights?q=Flights+from+TPE+to+NRT+on+2027-04-29+through+2027-05-04&curr=TWD&hl=zh-TW"
+        }
+      ]
+    },
+    "tpe-kix-may-fixed": {
+      "id": "tpe-kix-may-fixed",
+      "name": "台北桃園 → 大阪關西（傳統航空直飛）",
+      "departure_id": "TPE",
+      "arrival_id": "KIX",
+      "mode": "fixed",
+      "target_price": 12500,
+      "currency": "TWD",
+      "latest_price": 13033,
+      "lowest_price": 13033,
+      "highest_price": 13033,
+      "average_price": 13033,
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "points": [
+        {
+          "ts": "2026-12-20T07:41:16.493528+00:00",
+          "price": 13033,
+          "airline": "長榮航空",
+          "outbound_date": "2027-05-14",
+          "return_date": "2027-05-19",
+          "stops": 0,
+          "provider": "fast_flights",
+          "is_lcc": false,
+          "booking_url": "https://www.google.com/travel/flights?q=Flights+from+TPE+to+KIX+on+2027-05-14+through+2027-05-19&curr=TWD&hl=zh-TW"
+        },
+        {
+          "ts": "2026-12-20T07:43:30.005057+00:00",
+          "price": 13033,
+          "airline": "長榮航空",
+          "outbound_date": "2027-05-14",
+          "return_date": "2027-05-19",
+          "stops": 0,
+          "provider": "fast_flights",
+          "is_lcc": false,
+          "booking_url": "https://www.google.com/travel/flights?q=Flights+from+TPE+to+KIX+on+2027-05-14+through+2027-05-19&curr=TWD&hl=zh-TW"
+        }
+      ]
+    },
+    "TPE-KIX": {
+      "id": "TPE-KIX",
+      "name": "台北-大阪",
+      "departure_id": "TPE",
+      "arrival_id": "KIX",
+      "mode": "fixed",
+      "target_price": 12500,
+      "currency": "TWD",
+      "latest_price": 41898,
+      "lowest_price": 41898,
+      "highest_price": 41898,
+      "average_price": 41898,
+      "last_checked_at": "2026-12-20T07:43:30.005057+00:00",
+      "points": [
+        {
+          "ts": "2026-12-20T07:43:30.005057+00:00",
+          "price": 41898,
+          "airline": "中華航空",
+          "outbound_date": "2027-04-30",
+          "return_date": "2027-05-04",
+          "stops": 0,
+          "provider": "fast_flights",
+          "is_lcc": false,
+          "booking_url": "https://www.google.com/travel/flights?q=Flights+from+TPE+to+KIX+on+2027-04-30+through+2027-05-04&curr=TWD&hl=zh-TW"
+        }
+      ]
+    }
+  },
+  "updated_at": "2026-12-20T07:43:30.005057+00:00"
+}

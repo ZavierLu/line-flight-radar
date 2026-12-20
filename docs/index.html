@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✈️ 便宜機票即時監測雷達｜管理後台</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon">✈️</span>
+        <div>
+          <h1>便宜機票監測雷達</h1>
+          <p class="subtitle">彈性月份掃描・多來源自動備援・LINE Flex 卡片推播</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-toggle-local-env" class="btn btn-ghost hidden">🔐 本機 LINE 金鑰</button>
+        <button id="btn-toggle-gh" class="btn btn-ghost">⚙️ GitHub 連線</button>
+        <button id="btn-trigger-scan" class="btn btn-secondary">🚀 立即掃描</button>
+        <button id="btn-save-gh" class="btn btn-primary">💾 儲存設定</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 狀態訊息列 -->
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- 本機模式專用：LINE 與備援 API 金鑰設定面板 -->
+    <section id="local-env-panel" class="card hidden">
+      <div class="card-header">
+        <h2>🔐 本機 LINE 推播與備援金鑰設定（儲存於 .env）</h2>
+        <span id="local-line-badge" class="badge badge-off">LINE 尚未設定</span>
+      </div>
+      <p class="hint">
+        僅需填入 LINE Channel Access Token 與 Target ID 即可在本機直接收到 LINE Flex 卡片推播；留空也能免金鑰掃描與檢視圖表！
+      </p>
+      <div class="form-grid-2">
+        <label>
+          <span>LINE Channel Access Token</span>
+          <input id="env-line-token" type="password" placeholder="貼上 LINE Messaging API Token" />
+        </label>
+        <label>
+          <span>LINE Target ID（個人 U 開頭或群組 C 開頭）</span>
+          <input id="env-line-target" type="text" placeholder="例如：Uxxxxxxxxxxxxxxxx" />
+        </label>
+      </div>
+      <div class="form-grid-3 mt-sm">
+        <label>
+          <span>Amadeus Client ID（選填備援）</span>
+          <input id="env-amadeus-id" type="text" placeholder="可留空" />
+        </label>
+        <label>
+          <span>Amadeus Client Secret（選填備援）</span>
+          <input id="env-amadeus-secret" type="password" placeholder="可留空" />
+        </label>
+        <label>
+          <span>SerpApi Key（選填備援）</span>
+          <input id="env-serpapi-key" type="password" placeholder="可留空" />
+        </label>
+      </div>
+      <div class="panel-actions">
+        <button id="btn-save-env" class="btn btn-primary">💾 儲存金鑰到本機 .env</button>
+        <button id="btn-test-line" class="btn btn-secondary">📩 發送 LINE 測試卡片</button>
+      </div>
+    </section>
+
+    <!-- GitHub 連線設定面板 -->
+    <section id="gh-panel" class="card gh-panel hidden">
+      <div class="card-header">
+        <h2>🔑 GitHub 連線設定（僅儲存在本機瀏覽器）</h2>
+        <span class="badge badge-info">支援公開與私有 Repo</span>
+      </div>
+      <p class="hint">
+        填入具此專案 <code>Contents (Read &amp; Write)</code> 與 <code>Actions (Read &amp; Write)</code> 權限的
+        Fine-grained Personal Access Token，即可直接透過網頁新增修改航線並一鍵觸發掃描。
+      </p>
+      <div class="form-grid-4">
+        <label>
+          <span>GitHub 帳號（Owner）</span>
+          <input id="gh-owner" type="text" placeholder="例如：your-name" />
+        </label>
+        <label>
+          <span>專案名稱（Repo）</span>
+          <input id="gh-repo" type="text" placeholder="例如：line-flight-radar" />
+        </label>
+        <label>
+          <span>分支（Branch）</span>
+          <input id="gh-branch" type="text" value="main" />
+        </label>
+        <label>
+          <span>GitHub PAT Token</span>
+          <input id="gh-token" type="password" placeholder="github_pat_..." />
+        </label>
+      </div>
+      <div class="panel-actions">
+        <button id="btn-connect-gh" class="btn btn-primary">連線並同步最新資料</button>
+        <button id="btn-clear-gh" class="btn btn-ghost">清除本機 Token</button>
+      </div>
+    </section>
+
+    <!-- 關鍵數據總覽 -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">啟用監測航線</span>
+        <strong id="stat-active" class="stat-value">0 / 0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">目前歷史最低票價</span>
+        <strong id="stat-lowest" class="stat-value accent">—</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">資料來源備援順序</span>
+        <strong id="stat-providers" class="stat-value small">fast_flights → amadeus → serpapi</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">最後掃描更新時間</span>
+        <strong id="stat-updated" class="stat-value small">尚未掃描</strong>
+      </div>
+    </section>
+
+    <!-- 價格趨勢折線圖 -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>📈 歷史最低價與價格走勢圖表</h2>
+          <p class="hint">追蹤每次排程掃描到的最低票價變化，與目標價基準線一目了然。</p>
+        </div>
+        <div class="chart-controls">
+          <select id="chart-route-select" aria-label="選擇檢視圖表的航線"></select>
+          <button id="btn-demo-chart" class="btn btn-ghost btn-sm">載入範例走勢</button>
+        </div>
+      </div>
+
+      <div id="chart-summary" class="chart-summary hidden">
+        <div><span>最新價</span><strong id="sum-latest">—</strong></div>
+        <div><span>歷史最低</span><strong id="sum-lowest" class="accent">—</strong></div>
+        <div><span>歷史平均</span><strong id="sum-avg">—</strong></div>
+        <div><span>目標價格</span><strong id="sum-target">—</strong></div>
+      </div>
+
+      <div class="chart-wrapper">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 航線監測管理列表 -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>🛫 監測航線清單</h2>
+          <p class="hint">修改後記得點擊右上角「💾 儲存設定到 GitHub」，下次排程或 LINE 指令立即生效。</p>
+        </div>
+        <button id="btn-add-route" class="btn btn-primary">＋ 新增監測航線</button>
+      </div>
+      <div id="routes-list" class="routes-list"></div>
+    </section>
+
+    <!-- 全域推播與掃描設定 -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>🔔 全域掃描與省額度推播設定</h2>
+          <p class="hint">LINE Messaging API 免費方案每月上限 200 則主動推播，合理設定冷卻與再降門檻可大幅省額度。</p>
+        </div>
+      </div>
+      <div class="form-grid-4">
+        <label>
+          <span>幣別（Currency）</span>
+          <input id="set-currency" type="text" value="TWD" />
+        </label>
+        <label>
+          <span>同航線冷卻時間（小時）</span>
+          <input id="set-cooldown" type="number" min="1" value="24" />
+        </label>
+        <label>
+          <span>冷卻內再降超過即推播</span>
+          <input id="set-min-drop" type="number" min="50" step="50" value="300" />
+        </label>
+        <label>
+          <span>每次查詢禮貌間隔（秒）</span>
+          <input id="set-delay" type="number" min="0" step="0.2" value="1.2" />
+        </label>
+      </div>
+      <div class="form-grid-2 mt-sm">
+        <label>
+          <span>資料來源備援順序（逗號分隔：fast_flights, amadeus, serpapi）</span>
+          <input id="set-providers" type="text" value="fast_flights, amadeus, serpapi" />
+        </label>
+        <label class="checkbox-row">
+          <input id="set-only-below" type="checkbox" checked />
+          <span>僅在票價低於或等於目標價時推播（推薦，避免超過 LINE 免費額度）</span>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <!-- 新增／編輯航線彈窗 -->
+  <div id="route-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">新增監測航線</h3>
+        <button id="btn-close-modal" class="btn-icon" aria-label="關閉">✕</button>
+      </div>
+      <form id="route-form">
+        <input type="hidden" id="f-edit-index" value="-1" />
+        <div class="form-grid-2">
+          <label>
+            <span>航線識別 ID（英數與連字號）</span>
+            <input id="f-id" type="text" required placeholder="例如：tpe-nrt-apr" />
+          </label>
+          <label>
+            <span>顯示名稱</span>
+            <input id="f-name" type="text" required placeholder="例如：台北桃園 → 東京成田" />
+          </label>
+        </div>
+
+        <div class="form-grid-4 mt-sm">
+          <label>
+            <span>出發機場（3碼）</span>
+            <input id="f-dep" type="text" maxlength="3" required placeholder="TPE" />
+          </label>
+          <label>
+            <span>抵達機場（3碼）</span>
+            <input id="f-arr" type="text" maxlength="3" required placeholder="NRT" />
+          </label>
+          <label>
+            <span>目標價格（NT$）</span>
+            <input id="f-target" type="number" min="500" step="100" required placeholder="11000" />
+          </label>
+          <label>
+            <span>行程類型</span>
+            <select id="f-trip-type">
+              <option value="round_trip">來回機票</option>
+              <option value="one_way">單程機票</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="airport-tips">
+          常用代碼：台北桃園 <code>TPE</code>・松山 <code>TSA</code>・高雄 <code>KHH</code> ｜
+          東京 <code>NRT/HND</code>・大阪 <code>KIX</code>・福岡 <code>FUK</code>・北海道 <code>CTS</code>・首爾 <code>ICN</code>・曼谷 <code>BKK</code>
+        </p>
+
+        <div class="mode-box mt-sm">
+          <div class="form-grid-2">
+            <label>
+              <span>日期掃描模式</span>
+              <select id="f-mode">
+                <option value="flexible_month">彈性月份整月掃描（自動找最便宜組合）</option>
+                <option value="fixed">固定出發／回程日期</option>
+              </select>
+            </label>
+            <label>
+              <span>轉機限制</span>
+              <select id="f-stops">
+                <option value="nonstop">僅限直飛</option>
+                <option value="any">不限（含轉機）</option>
+                <option value="1_stop">最多轉機 1 次</option>
+                <option value="2_stops">最多轉機 2 次</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="mode-flex-fields" class="form-grid-3 mt-sm">
+            <label>
+              <span>目標月份（YYYY-MM）</span>
+              <input id="f-month" type="month" />
+            </label>
+            <label>
+              <span>預計遊玩天數</span>
+              <input id="f-trip-days" type="number" min="1" max="30" value="5" />
+            </label>
+            <label>
+              <span>掃描間隔步長（天）</span>
+              <select id="f-step-days">
+                <option value="1">每 1 天（整月全掃最精準）</option>
+                <option value="2" selected>每 2 天（速度與準度平衡）</option>
+                <option value="3">每 3 天（快速掃描）</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="mode-fixed-fields" class="form-grid-2 mt-sm hidden">
+            <label>
+              <span>出發日期</span>
+              <input id="f-outbound" type="date" />
+            </label>
+            <label>
+              <span>回程日期（來回必填）</span>
+              <input id="f-return" type="date" />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid-3 mt-sm">
+          <label>
+            <span>艙等</span>
+            <select id="f-class">
+              <option value="economy">經濟艙</option>
+              <option value="premium_economy">豪華經濟艙</option>
+              <option value="business">商務艙</option>
+              <option value="first">頭等艙</option>
+            </select>
+          </label>
+          <label>
+            <span>成人人數</span>
+            <input id="f-adults" type="number" min="1" max="9" value="1" />
+          </label>
+          <label>
+            <span>指定資料來源</span>
+            <select id="f-provider">
+              <option value="auto">自動依順序備援（推薦）</option>
+              <option value="fast_flights">fast_flights（免 API Key）</option>
+              <option value="amadeus">Amadeus 官方 API</option>
+              <option value="serpapi">SerpApi（Google Flights）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid-2 mt-sm">
+          <label>
+            <span>只看指定航空公司（逗號分隔，可留空）</span>
+            <input id="f-include-airlines" type="text" placeholder="例如：星宇, 長榮, 華航, JAL" />
+          </label>
+          <label>
+            <span>排除特定航空公司（逗號分隔，可留空）</span>
+            <input id="f-exclude-airlines" type="text" placeholder="例如：酷航, 越捷" />
+          </label>
+        </div>
+
+        <div class="checkbox-group mt-sm">
+          <label class="checkbox-row">
+            <input id="f-exclude-lcc" type="checkbox" />
+            <span>一鍵排除常見廉價航空（虎航、樂桃、酷航、捷星、亞航、濟州航空等）</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="f-enabled" type="checkbox" checked />
+            <span>啟用此航線監測</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn btn-ghost">取消</button>
+          <button type="submit" class="btn btn-primary">確認套用</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      便宜機票即時監測雷達｜GitHub Actions ＋ LINE Messaging API ＋ GitHub Pages
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

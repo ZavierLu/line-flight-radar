@@ -1,0 +1,91 @@
+name: 便宜機票定時監測與 LINE 推播
+
+on:
+  schedule:
+    # 每 6 小時自動執行一次（台灣時間 02:15、08:15、14:15、20:15）
+    - cron: "15 */6 * * *"
+
+  # 支援網頁後台、LINE /scan 指令或手動於 Actions 頁面觸發
+  workflow_dispatch:
+    inputs:
+      test_line:
+        description: "僅發送 LINE Flex 測試卡片（不查機票）"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "試跑模式（印出掃描結果，不推播也不寫入歷史檔）"
+        required: false
+        default: false
+        type: boolean
+      mock:
+        description: "使用內建模擬票價資料（不連網查機票）"
+        required: false
+        default: false
+        type: boolean
+      route_id:
+        description: "選填：僅掃描指定航線 ID（留空掃描全部啟用航線）"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 簽出專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: 安裝相依套件
+        run: pip install -r requirements.txt
+
+      - name: 執行機票掃描與 LINE 合併推播
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TARGET_ID: ${{ secrets.LINE_TARGET_ID }}
+          AMADEUS_CLIENT_ID: ${{ secrets.AMADEUS_CLIENT_ID }}
+          AMADEUS_CLIENT_SECRET: ${{ secrets.AMADEUS_CLIENT_SECRET }}
+          AMADEUS_ENV: ${{ secrets.AMADEUS_ENV || 'test' }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: |
+          if [ "${{ inputs.test_line }}" = "true" ]; then
+            python -m src.main --test-line
+          else
+            ARGS=""
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              ARGS="$ARGS --dry-run"
+            fi
+            if [ "${{ inputs.mock }}" = "true" ]; then
+              ARGS="$ARGS --mock"
+            fi
+            if [ -n "${{ inputs.route_id }}" ]; then
+              ARGS="$ARGS --route ${{ inputs.route_id }}"
+            fi
+            python -m src.main $ARGS
+          fi
+
+      - name: 自動更新歷史價格與網頁後台快照
+        if: ${{ !cancelled() && inputs.test_line != true && inputs.dry_run != true && inputs.mock != true }}
+        run: |
+          if [ -n "$(git status --porcelain data/ docs/data/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/state.json data/history.json docs/data/routes.json docs/data/history.json
+            git commit -m "chore: 更新機票歷史價格與推播狀態"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push
+          else
+            echo "價格狀態與歷史檔無變更，略過提交。"
+          fi

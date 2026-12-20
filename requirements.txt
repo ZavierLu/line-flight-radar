@@ -1,0 +1,4 @@
+requests>=2.32.0
+python-dotenv>=1.0.1
+typing-extensions>=4.12.0
+fast-flights>=2.2
