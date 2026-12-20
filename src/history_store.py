@@ -197,7 +197,17 @@ class HistoryAndStateStore:
         # 2. 更新 history.json（供網頁圖表與平均價計算使用）
         hist_routes = self.history_data.setdefault("routes", {})
         hist_entry = dict(hist_routes.get(route.id) or {})
-        points: list[dict[str, Any]] = list(hist_entry.get("points") or [])
+        # 若成人人數改變（例如 3 人改成 1 人），自動重置歷史點位避免不同人數總價混在一起
+        prev_adults = hist_entry.get("adults")
+        if prev_adults is not None and int(prev_adults) != route.adults:
+            points: list[dict[str, Any]] = []
+        else:
+            points = list(hist_entry.get("points") or [])
+        # 若先前沒記錄過 adults 且最新價比歷史點位差距過大（例如從 3 人降為 1 人），也僅保留人數一致的資料
+        if prev_adults is None and points and route.adults == 1:
+            last_p = int(points[-1].get("price") or 0)
+            if last_p > cheapest.price * 2.2:
+                points = []
         points.append(
             {
                 "ts": now_iso,
@@ -222,6 +232,7 @@ class HistoryAndStateStore:
                 "departure_id": route.departure_id,
                 "arrival_id": route.arrival_id,
                 "mode": route.mode,
+                "adults": route.adults,
                 "target_price": route.target_price,
                 "currency": settings.currency,
                 "latest_price": cheapest.price,

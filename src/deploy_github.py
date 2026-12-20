@@ -36,7 +36,14 @@ EXCLUDED_SUFFIXES: set[str] = {
 }
 
 
-def collect_project_files(root: Path) -> list[Path]:
+CODE_ONLY_EXCLUDED_PREFIXES: tuple[str, ...] = (
+    "config/",
+    "data/",
+    "docs/data/",
+)
+
+
+def collect_project_files(root: Path, *, code_only: bool = False) -> list[Path]:
     """收集所有要上傳至 GitHub 的乾淨專案檔案（嚴格排除 .env 與 .venv）。"""
     files: list[Path] = []
     for path in sorted(root.rglob("*")):
@@ -46,6 +53,8 @@ def collect_project_files(root: Path) -> list[Path]:
         if any(part in EXCLUDED_NAMES for part in rel.parts):
             continue
         if path.suffix.lower() in EXCLUDED_SUFFIXES:
+            continue
+        if code_only and rel.as_posix().startswith(CODE_ONLY_EXCLUDED_PREFIXES):
             continue
         files.append(rel)
     return files
@@ -203,17 +212,23 @@ class GitHubDeployer:
             print("ℹ️  GitHub Pages 已啟用或稍後生效。")
         return f"https://{owner}.github.io/{repo}/"
 
-    def trigger_test_workflow(self, owner: str, repo: str, branch: str = "main") -> None:
+    def trigger_test_workflow(
+        self, owner: str, repo: str, branch: str = "main", *, real_scan: bool = False
+    ) -> None:
         # 稍等 GitHub 索引剛推送的 workflow 檔案
         time.sleep(3)
+        inputs = {} if real_scan else {"test_line": True}
         resp = self._req(
             "POST",
             f"https://api.github.com/repos/{owner}/{repo}/actions/workflows/flight-monitor.yml/dispatches",
             allow_status={404, 422},
-            json={"ref": branch, "inputs": {"test_line": True}},
+            json={"ref": branch, "inputs": inputs},
         )
         if resp.status_code == 204:
-            print("🚀 已觸發 GitHub Actions 發送 LINE 雲端測試卡片！約 30~60 秒手機就會收到！")
+            if real_scan:
+                print("🚀 已自動觸發一次正式雲端掃描！約 1 分鐘後最新票價就會更新至 LINE /list 與網頁後台！")
+            else:
+                print("🚀 已觸發 GitHub Actions 發送 LINE 雲端測試卡片！約 30~60 秒手機就會收到！")
         else:
             print(
                 f"ℹ️  GitHub 正在索引工作流程，請等 10 秒後前往 "
@@ -222,24 +237,43 @@ class GitHubDeployer:
 
 
 def main() -> int:
+    code_only = "--code-only" in sys.argv[1:]
     print("=" * 62)
-    print("  🚀  LINE 便宜機票即時監測雷達｜免 Git 一鍵部署到 GitHub")
+    if code_only:
+        print("  🔄  LINE 便宜機票即時監測雷達｜更新雲端程式碼（保留既有航線）")
+    else:
+        print("  🚀  LINE 便宜機票即時監測雷達｜免 Git 一鍵部署到 GitHub")
     print("=" * 62)
     print("\n【步驟 1】請先開啟以下網址產生一把一次性部署用的 GitHub Token：")
     print("  https://github.com/settings/tokens/new?scopes=repo,workflow&description=line-flight-radar")
     print("  （頁面已自動幫您勾好 repo 與 workflow，拉到最下面點 Generate token 並複製！）\n")
+    print("🔐 即將彈出加密密碼輸入視窗（支援 Ctrl+V 貼上，畫面會自動隱藏成 ●●●●●●）...")
+
+    import tkinter as tk
+    from tkinter import simpledialog
 
     token = ""
     while True:
-        raw = input("請按 Ctrl+V（或右鍵）貼上 GitHub Token 後按 Enter：").strip().strip('"').strip("'")
-        if not raw:
-            print("❌ 未輸入 Token，已取消部署。")
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        raw = simpledialog.askstring(
+            "安全輸入 GitHub Token",
+            "請按 Ctrl+V 貼上剛剛複製的 GitHub Token（ghp_ 開頭）：\n（輸入內容會全程隱藏保護）",
+            show="●",
+            parent=root,
+        )
+        root.destroy()
+
+        if raw is None:
+            print("❌ 已取消部署。")
             return 1
-        if not raw.startswith(("ghp_", "github_pat_", "gho_")):
-            print(f"⚠️  格式看起來不對（開頭不是 ghp_ 或 github_pat_，收到長度 {len(raw)} 碼），請重新複製完整 Token 再貼一次！\n")
+        cleaned = raw.strip().strip('"').strip("'")
+        if not cleaned.startswith(("ghp_", "github_pat_", "gho_")):
+            print("⚠️  格式看起來不對（開頭不是 ghp_ 或 github_pat_），請重新複製完整 Token 再貼一次！")
             continue
-        token = raw
-        print(f"✅ 已讀取 Token（{token[:8]}...，共 {len(token)} 碼）")
+        token = cleaned
+        print(f"✅ 已安全讀取隱藏 Token（{token[:4]}****，共 {len(token)} 碼）")
         break
 
     repo_name = input("請輸入 GitHub 專案名稱（直接按 Enter 使用預設 line-flight-radar）：").strip()
@@ -254,36 +288,42 @@ def main() -> int:
         repo_info = deployer.ensure_repo(owner, repo_name, private=False)
         branch = str(repo_info.get("default_branch") or "main")
 
-        files = collect_project_files(PROJECT_ROOT)
-        print(f"\n📤 準備上傳 {len(files)} 個乾淨專案檔案（已排除 .env 與 .venv）...")
+        files = collect_project_files(PROJECT_ROOT, code_only=code_only)
+        mode_note = "（保留雲端航線與歷史紀錄）" if code_only else "（已排除 .env 與 .venv）"
+        print(f"\n📤 準備上傳 {len(files)} 個程式檔案{mode_note}...")
         deployer.upload_files_single_commit(owner, repo_name, branch, files)
 
         secrets = load_secrets(require_line=False)
-        print("\n🔑 正在同步本機 .env 的金鑰至 GitHub Actions Secrets...")
-        if secrets.line_channel_access_token:
-            deployer.set_actions_secret(
-                owner, repo_name, "LINE_CHANNEL_ACCESS_TOKEN", secrets.line_channel_access_token
-            )
-        if secrets.line_target_ids:
-            deployer.set_actions_secret(
-                owner, repo_name, "LINE_TARGET_ID", ",".join(secrets.line_target_ids)
-            )
-        if secrets.amadeus_client_id:
-            deployer.set_actions_secret(
-                owner, repo_name, "AMADEUS_CLIENT_ID", secrets.amadeus_client_id
-            )
-        if secrets.amadeus_client_secret:
-            deployer.set_actions_secret(
-                owner, repo_name, "AMADEUS_CLIENT_SECRET", secrets.amadeus_client_secret
-            )
-        if secrets.serpapi_api_key:
-            deployer.set_actions_secret(
-                owner, repo_name, "SERPAPI_API_KEY", secrets.serpapi_api_key
-            )
+        if not code_only:
+            print("\n🔑 正在同步本機 .env 的金鑰至 GitHub Actions Secrets...")
+            if secrets.line_channel_access_token:
+                deployer.set_actions_secret(
+                    owner, repo_name, "LINE_CHANNEL_ACCESS_TOKEN", secrets.line_channel_access_token
+                )
+            if secrets.line_target_ids:
+                deployer.set_actions_secret(
+                    owner, repo_name, "LINE_TARGET_ID", ",".join(secrets.line_target_ids)
+                )
+            if secrets.amadeus_client_id:
+                deployer.set_actions_secret(
+                    owner, repo_name, "AMADEUS_CLIENT_ID", secrets.amadeus_client_id
+                )
+            if secrets.amadeus_client_secret:
+                deployer.set_actions_secret(
+                    owner, repo_name, "AMADEUS_CLIENT_SECRET", secrets.amadeus_client_secret
+                )
+            if secrets.serpapi_api_key:
+                deployer.set_actions_secret(
+                    owner, repo_name, "SERPAPI_API_KEY", secrets.serpapi_api_key
+                )
 
-        pages_url = deployer.enable_github_pages(owner, repo_name, branch)
-        if secrets.line_channel_access_token and secrets.line_target_ids:
-            deployer.trigger_test_workflow(owner, repo_name, branch)
+        pages_url = (
+            f"https://{owner}.github.io/{repo_name}/"
+            if code_only
+            else deployer.enable_github_pages(owner, repo_name, branch)
+        )
+        if code_only or (secrets.line_channel_access_token and secrets.line_target_ids):
+            deployer.trigger_test_workflow(owner, repo_name, branch, real_scan=code_only)
 
         print("\n" + "=" * 62)
         print("  🎉  部署全部完成！您的 24 小時機票監測系統已上線！")
