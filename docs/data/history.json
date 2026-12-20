@@ -88,10 +88,21 @@
       "lowest_price": 13680,
       "highest_price": 13680,
       "average_price": 13680,
-      "last_checked_at": "2026-12-20T18:15:25.826454+00:00",
+      "last_checked_at": "2026-12-20T18:20:19.161704+00:00",
       "points": [
         {
           "ts": "2026-12-20T18:15:25.826454+00:00",
+          "price": 13680,
+          "airline": "中華航空",
+          "outbound_date": "2027-04-30",
+          "return_date": "2027-05-04",
+          "stops": 0,
+          "provider": "serpapi",
+          "is_lcc": false,
+          "booking_url": "https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhogEgoyMDI3LTA0LTMwKABqBwgBEgNUUEVyBwgBEgNLSVgaIBIKMjAyNy0wNS0wNCgAagcIARIDS0lYcgcIARIDVFBFQAFIAXABmAEB&tfu=EgIIAg"
+        },
+        {
+          "ts": "2026-12-20T18:20:19.161704+00:00",
           "price": 13680,
           "airline": "中華航空",
           "outbound_date": "2027-04-30",
@@ -105,5 +116,5 @@
       "adults": 1
     }
   },
-  "updated_at": "2026-12-20T18:15:25.826509+00:00"
+  "updated_at": "2026-12-20T18:20:19.161748+00:00"
 }
