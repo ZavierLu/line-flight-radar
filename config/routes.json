@@ -38,6 +38,30 @@
       "include_airlines": [],
       "exclude_airlines": [],
       "provider": "auto"
+    },
+    {
+      "id": "tpe-kul-202707-k4cv",
+      "name": "台北 → 馬來西亞（2027-07 彈性 7 天）",
+      "enabled": true,
+      "mode": "flexible_month",
+      "departure_id": "TPE",
+      "arrival_id": "KUL",
+      "month": "2027-07",
+      "trip_days": 7,
+      "scan_step_days": 2,
+      "outbound_date": "",
+      "return_date": "",
+      "trip_type": "round_trip",
+      "target_price": 17000,
+      "stops": "nonstop",
+      "adults": 1,
+      "travel_class": "economy",
+      "exclude_lcc": false,
+      "include_airlines": [
+        "不含聯航"
+      ],
+      "exclude_airlines": [],
+      "provider": "auto"
     }
   ]
 }
