@@ -27,18 +27,18 @@
       "last_provider": "fast_flights"
     },
     "TPE-KIX|TPE-KIX|2027-04-30|2027-05-04": {
-      "lowest_price": 13626,
-      "lowest_price_at": "2026-12-24T13:00:44.549504+00:00",
+      "lowest_price": 13623,
+      "lowest_price_at": "2026-12-25T01:05:47.013098+00:00",
       "lowest_outbound_date": "2027-04-30",
       "lowest_return_date": "2027-05-04",
       "lowest_airline": "星宇航空",
       "route_id": "TPE-KIX",
       "route_name": "台北-大阪",
-      "last_checked_at": "2026-12-24T13:00:44.549504+00:00",
-      "last_checked_price": 13626,
+      "last_checked_at": "2026-12-25T01:05:47.013098+00:00",
+      "last_checked_price": 13623,
       "last_checked_airline": "星宇航空",
       "last_provider": "serpapi"
     }
   },
-  "updated_at": "2026-12-24T13:00:44.549562+00:00"
+  "updated_at": "2026-12-25T01:05:47.013150+00:00"
 }
