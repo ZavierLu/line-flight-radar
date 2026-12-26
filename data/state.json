@@ -34,11 +34,11 @@
       "lowest_airline": "星宇航空",
       "route_id": "TPE-KIX",
       "route_name": "台北-大阪",
-      "last_checked_at": "2026-12-26T01:03:07.966319+00:00",
+      "last_checked_at": "2026-12-26T12:52:35.936311+00:00",
       "last_checked_price": 14255,
       "last_checked_airline": "中華航空",
       "last_provider": "serpapi"
     }
   },
-  "updated_at": "2026-12-26T01:03:07.966361+00:00"
+  "updated_at": "2026-12-26T12:52:35.936372+00:00"
 }
