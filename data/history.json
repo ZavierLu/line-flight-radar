@@ -84,11 +84,11 @@
       "mode": "fixed",
       "target_price": 12500,
       "currency": "TWD",
-      "latest_price": 14238,
+      "latest_price": 13699,
       "lowest_price": 13623,
       "highest_price": 14255,
-      "average_price": 13895,
-      "last_checked_at": "2026-12-29T12:59:36.539898+00:00",
+      "average_price": 13885,
+      "last_checked_at": "2026-12-30T01:02:49.150658+00:00",
       "points": [
         {
           "ts": "2026-12-20T18:15:25.826454+00:00",
@@ -309,10 +309,21 @@
           "provider": "serpapi",
           "is_lcc": false,
           "booking_url": "https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhogEgoyMDI3LTA0LTMwKABqBwgBEgNUUEVyBwgBEgNLSVgaIBIKMjAyNy0wNS0wNCgAagcIARIDS0lYcgcIARIDVFBFQAFIAXABmAEB&tfu=EgIIAg"
+        },
+        {
+          "ts": "2026-12-30T01:02:49.150658+00:00",
+          "price": 13699,
+          "airline": "中華航空",
+          "outbound_date": "2027-04-30",
+          "return_date": "2027-05-04",
+          "stops": 0,
+          "provider": "serpapi",
+          "is_lcc": false,
+          "booking_url": "https://www.google.com/travel/flights?hl=zh-tw&gl=tw&curr=TWD&tfs=CBwQAhogEgoyMDI3LTA0LTMwKABqBwgBEgNUUEVyBwgBEgNLSVgaIBIKMjAyNy0wNS0wNCgAagcIARIDS0lYcgcIARIDVFBFQAFIAXABmAEB&tfu=EgIIAg"
         }
       ],
       "adults": 1
     }
   },
-  "updated_at": "2026-12-29T12:59:36.539959+00:00"
+  "updated_at": "2026-12-30T01:02:49.150720+00:00"
 }
